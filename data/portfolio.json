@@ -1,1 +1,7 @@
-{}
+{
+  "cash": 10000,
+  "positions": {},
+  "updated": "2026-12-15T10:17:19+00:00",
+  "start_capital": 10000,
+  "test_days": 90
+}
