@@ -12,7 +12,7 @@
   h1{font-size:1.4rem} h2{font-size:1.1rem;margin-top:28px}
   .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
   .card{background:var(--card);border-radius:12px;padding:14px}
-  .card small{color:var(--mut)} .card b{display:block;font-size:1.4rem;margin-top:4px}
+  .card small{color:var(--mut)} .card b{display:block;font-size:1.3rem;margin-top:4px}
   .pos{color:var(--g)} .neg{color:var(--r)}
   table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
   th,td{padding:8px 10px;text-align:right;font-size:.9rem} th:first-child,td:first-child{text-align:left}
@@ -23,16 +23,17 @@
   .BUY{background:#14532d;color:#86efac}.SELL{background:#7f1d1d;color:#fca5a5}
   .log p{margin:6px 0 0;color:var(--mut);font-size:.9rem}
   #upd{color:var(--mut);font-size:.8rem}
+  summary{cursor:pointer;color:var(--mut);margin:10px 0}
 </style>
 </head>
 <body>
 <h1>AI Paper Trader <span id="upd"></span></h1>
 <div class="kpis" id="kpis"></div>
 
-<h2>Portefeuille vs benchmark (S&amp;P 500 in EUR, herbasiseerd op startkapitaal)</h2>
+<h2>Gemini vs regelsysteem vs S&amp;P 500 (EUR, herbasiseerd op startkapitaal)</h2>
 <div class="card"><canvas id="chart" height="110"></canvas></div>
 
-<h2>Actieve posities</h2>
+<h2>Actieve posities (Gemini)</h2>
 <div class="wrap"><table id="pos"></table></div>
 
 <h2>Geplande orders (uitvoering op volgende opening)</h2>
@@ -41,8 +42,12 @@
 <h2>Momentum-radar (shortlist van vandaag)</h2>
 <div class="wrap"><table id="radar"></table></div>
 
-<h2>Logboek &amp; AI-motivatie</h2>
+<h2>Logboek &amp; AI-motivatie (Gemini)</h2>
 <div id="log"></div>
+
+<h2>Regelsysteem (controle, zonder AI)</h2>
+<div class="wrap"><table id="cpos"></table></div>
+<details><summary>Logboek regelsysteem</summary><div id="clog"></div></details>
 
 <script>
 const eur = v => new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(v);
@@ -51,11 +56,29 @@ const cls = v => v>=0?'pos':'neg';
 const esc = s => String(s||'').replace(/</g,'&lt;');
 const get = f => fetch('data/'+f+'?t='+Date.now()).then(r=>r.json()).catch(()=>null);
 
+function posRows(positions){
+  const rows = Object.entries(positions||{}).map(([t,p])=>{
+    const val=p.shares*p.last_price, pnl=val-p.shares*p.avg_price, pp=(p.last_price/p.avg_price-1)*100;
+    return `<tr><td>${t}</td><td>${p.shares}</td><td>${eur(p.avg_price)}</td><td>${eur(p.last_price)}</td>
+      <td>${eur(val)}</td><td class="${cls(pnl)}">${eur(pnl)}</td><td class="${cls(pp)}">${pct(pp)}</td><td>${p.stop_loss?eur(p.stop_loss):'-'}</td></tr>`}).join('');
+  return '<tr><th>Ticker</th><th>Aantal</th><th>Gem. aankoop</th><th>Huidige koers</th><th>Waarde</th><th>W/V EUR</th><th>W/V %</th><th>Stop</th></tr>'
+    + (rows||'<tr><td colspan="8" style="text-align:center;color:#94a3b8">Geen open posities</td></tr>');
+}
+function logHtml(trades){
+  return [...(trades||[])].reverse().map(t=>`
+    <div class="log"><span class="tag ${t.action}">${t.action}</span> <b>${t.ticker}</b> - ${t.date} -
+    ${t.shares} x ${eur(t.price)} - kosten ${eur(t.cost)}${t.pnl!==null?` - resultaat <span class="${cls(t.pnl)}">${eur(t.pnl)}</span>`:''}
+    <p>${esc(t.reason)}</p></div>`).join('') || '<div class="card">Nog geen trades.</div>';
+}
+
 (async()=>{
-  const [pf,trades,hist] = await Promise.all([get('portfolio.json'),get('trades.json'),get('history.json')]);
+  const [pf,trades,hist,cpf,ctr,chist] = await Promise.all([get('portfolio.json'),get('trades.json'),get('history.json'),
+    get('control_portfolio.json'),get('control_trades.json'),get('control_history.json')]);
   if(!pf||!pf.positions||!hist||!hist.length){document.getElementById('kpis').innerHTML='<div class="card">Nog geen data. Draai de workflow eenmalig handmatig.</div>';return;}
   const start = pf.start_capital||10000;
+  const ch = chist||[];
   const last = hist[hist.length-1];
+  const cLast = ch.length? ch[ch.length-1] : null;
   const ret = last.total_value-start, retp = ret/start*100;
   const sells = (trades||[]).filter(t=>t.action==='SELL'&&t.pnl!==null);
   const wins = sells.filter(t=>t.pnl>0).length;
@@ -64,9 +87,12 @@ const get = f => fetch('data/'+f+'?t='+Date.now()).then(r=>r.json()).catch(()=>n
   const dd = (last.total_value/peak-1)*100;
   document.getElementById('upd').textContent = ' - laatste marktdag '+last.date;
 
+  const cRetP = cLast? (cLast.total_value-start)/start*100 : null;
   const k = [
-    ['Portefeuillewaarde',eur(last.total_value),''],
-    ['Totaal rendement',eur(ret)+' ('+pct(retp)+')',cls(ret)],
+    ['Portefeuillewaarde (Gemini)',eur(last.total_value),''],
+    ['Rendement Gemini',eur(ret)+' ('+pct(retp)+')',cls(ret)],
+    ['Rendement regelsysteem',cLast? eur(cLast.total_value-start)+' ('+pct(cRetP)+')':'start bij volgende run',cLast?cls(cRetP):''],
+    ['Gemini minus regels',cLast? (retp-cRetP>=0?'+':'')+(retp-cRetP).toFixed(2)+' %-punt':'-',cLast?cls(retp-cRetP):''],
     ['Vrije cash',eur(pf.cash),''],
     ['Win-rate gesloten trades',wr,''],
     ['Drawdown vanaf piek',pct(dd),cls(dd)],
@@ -74,20 +100,21 @@ const get = f => fetch('data/'+f+'?t='+Date.now()).then(r=>r.json()).catch(()=>n
   ];
   document.getElementById('kpis').innerHTML = k.map(x=>`<div class="card"><small>${x[0]}</small><b class="${x[2]}">${x[1]}</b></div>`).join('');
 
-  const b0 = hist[0].benchmark;
+  const aiMap = Object.fromEntries(hist.map(h=>[h.date,h.total_value]));
+  const cMap = Object.fromEntries(ch.map(h=>[h.date,h.total_value]));
+  const bMap = {};
+  [...hist,...ch].forEach(h=>{bMap[h.date]=h.benchmark;});
+  const dates = [...new Set([...hist.map(h=>h.date),...ch.map(h=>h.date)])].sort();
+  const b0 = bMap[dates[0]];
   new Chart(document.getElementById('chart'),{type:'line',
-    data:{labels:hist.map(h=>h.date),datasets:[
-      {label:'AI-portefeuille',data:hist.map(h=>h.total_value),borderColor:'#22c55e',tension:.2,pointRadius:2},
-      {label:'S&P 500 (herbasiseerd)',data:hist.map(h=>start*h.benchmark/b0),borderColor:'#38bdf8',borderDash:[5,4],tension:.2,pointRadius:2}]},
+    data:{labels:dates,datasets:[
+      {label:'Gemini',data:dates.map(d=>aiMap[d]??null),borderColor:'#22c55e',tension:.2,pointRadius:2,spanGaps:true},
+      {label:'Regelsysteem (zonder AI)',data:dates.map(d=>cMap[d]??null),borderColor:'#f59e0b',tension:.2,pointRadius:2,spanGaps:true},
+      {label:'S&P 500 (herbasiseerd)',data:dates.map(d=>bMap[d]?start*bMap[d]/b0:null),borderColor:'#38bdf8',borderDash:[5,4],tension:.2,pointRadius:2,spanGaps:true}]},
     options:{interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{color:'#e2e8f0'}}},
       scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8',callback:v=>eur(v)}}}}});
 
-  const rows = Object.entries(pf.positions).map(([t,p])=>{
-    const val=p.shares*p.last_price, pnl=val-p.shares*p.avg_price, pp=(p.last_price/p.avg_price-1)*100;
-    return `<tr><td>${t}</td><td>${p.shares}</td><td>${eur(p.avg_price)}</td><td>${eur(p.last_price)}</td>
-      <td>${eur(val)}</td><td class="${cls(pnl)}">${eur(pnl)}</td><td class="${cls(pp)}">${pct(pp)}</td><td>${p.stop_loss?eur(p.stop_loss):'-'}</td></tr>`}).join('');
-  document.getElementById('pos').innerHTML = '<tr><th>Ticker</th><th>Aantal</th><th>Gem. aankoop</th><th>Huidige koers</th><th>Waarde</th><th>W/V EUR</th><th>W/V %</th><th>Stop</th></tr>'
-    + (rows||'<tr><td colspan="8" style="text-align:center;color:#94a3b8">Geen open posities</td></tr>');
+  document.getElementById('pos').innerHTML = posRows(pf.positions);
 
   const pend = (pf.pending||[]).map(o=>`<tr><td>${o.ticker}</td><td><span class="tag ${o.action}">${o.action}</span></td><td>${o.shares}</td><td style="text-align:left">${esc(o.reason)}</td></tr>`).join('');
   document.getElementById('pend').innerHTML = '<tr><th>Ticker</th><th>Actie</th><th>Aantal</th><th style="text-align:left">Reden</th></tr>'
@@ -96,10 +123,9 @@ const get = f => fetch('data/'+f+'?t='+Date.now()).then(r=>r.json()).catch(()=>n
   const radar = (pf.shortlist||[]).map(s=>`<tr><td>${s.ticker}</td><td>${eur(s.price)}</td><td>${s.score}</td><td>${s.rsi}</td><td class="${cls(s.r20||0)}">${s.r20===null?'-':s.r20+'%'}</td></tr>`).join('');
   document.getElementById('radar').innerHTML = '<tr><th>Ticker</th><th>Koers</th><th>Momentum-score</th><th>RSI14</th><th>20d %</th></tr>' + radar;
 
-  document.getElementById('log').innerHTML = [...(trades||[])].reverse().map(t=>`
-    <div class="log"><span class="tag ${t.action}">${t.action}</span> <b>${t.ticker}</b> - ${t.date} -
-    ${t.shares} x ${eur(t.price)} - kosten ${eur(t.cost)}${t.pnl!==null?` - resultaat <span class="${cls(t.pnl)}">${eur(t.pnl)}</span>`:''}
-    <p>${esc(t.reason)}</p></div>`).join('') || '<div class="card">Nog geen trades.</div>';
+  document.getElementById('log').innerHTML = logHtml(trades);
+  document.getElementById('cpos').innerHTML = posRows(cpf&&cpf.positions);
+  document.getElementById('clog').innerHTML = logHtml(ctr);
 })();
 </script>
 </body>

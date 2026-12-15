@@ -11,6 +11,7 @@ CFG = json.load(open(os.path.join(ROOT, "config.json"), encoding="utf-8"))
 
 SUFFIX_CUR = {".AS": "EUR", ".DE": "EUR", ".PA": "EUR", ".BR": "EUR", ".MI": "EUR", ".MC": "EUR",
               ".HE": "EUR", ".F": "EUR", ".CO": "DKK", ".ST": "SEK", ".L": "GBp", ".SW": "CHF"}
+BOOKS = [("ai", ""), ("control", "control_")]
 
 
 def load(name, default):
@@ -170,16 +171,189 @@ Bij HOLD is shares 0. Bij SELL maximaal het aantal dat je bezit."""
     return [], False
 
 
+class Book:
+    def __init__(self, pf, trades, hist, M, date):
+        self.pf, self.trades, self.hist, self.M, self.date = pf, trades, hist, M, date
+
+    def px(self, tk):
+        m = self.M.get(tk)
+        return m["price"] if m else self.pf["positions"].get(tk, {}).get("last_price", 0)
+
+    def total(self):
+        return self.pf["cash"] + sum(p["shares"] * self.px(k) for k, p in self.pf["positions"].items())
+
+    def tier(self, tk):
+        t = self.M.get(tk, {}).get("turnover_eur", 0)
+        for x in CFG["tiers"]:
+            if t >= x["min_turnover"]:
+                return x
+        return CFG["tiers"][-1]
+
+    def fee(self, v, tk):
+        return CFG["fee_fixed"] + v * self.tier(tk)["spread_pct"] / 100
+
+    def recently_sold(self, tk):
+        s = [t for t in self.trades if t["ticker"] == tk and t["action"] == "SELL"]
+        if not s:
+            return False
+        return (pd.Timestamp(self.date) - pd.Timestamp(s[-1]["date"])).days < CFG["cooldown_days"]
+
+    def sell(self, tk, n, reason, price):
+        p = self.pf["positions"].get(tk)
+        if not p or n <= 0:
+            return
+        n = min(n, p["shares"])
+        gross = n * price
+        cost = self.fee(gross, tk)
+        pnl = gross - cost - n * p["avg_price"]
+        self.pf["cash"] += gross - cost
+        p["shares"] -= n
+        if p["shares"] == 0:
+            del self.pf["positions"][tk]
+        self.trades.append({"date": self.date, "ticker": tk, "action": "SELL", "shares": n,
+                            "price": price, "cost": round(cost, 2), "pnl": round(pnl, 2), "reason": reason})
+
+    def buy(self, tk, n, tp, reason, price):
+        m = self.M.get(tk)
+        if not m or price <= 0 or n <= 0:
+            return
+        a = m["atr14"]
+        total = self.total()
+        held = self.pf["positions"].get(tk, {}).get("shares", 0)
+        wanted = n
+        n = min(n, int((self.tier(tk)["max_position_pct"] / 100 * total - held * price) // price))
+        stop_dist = CFG["atr_stop_mult"] * a
+        n = min(n, int((total * CFG["risk_per_trade_pct"] / 100) // stop_dist))
+        usable = self.pf["cash"] - CFG["min_cash_pct"] / 100 * total
+        while n > 0 and n * price + self.fee(n * price, tk) > usable:
+            n -= 1
+        if n <= 0:
+            return
+        if n < wanted:
+            reason += f" [Python-limiet: {wanted} -> {n} aandelen]"
+        cost = self.fee(n * price, tk)
+        self.pf["cash"] -= n * price + cost
+        p = self.pf["positions"].setdefault(tk, {"shares": 0, "avg_price": 0.0})
+        p["avg_price"] = (p["avg_price"] * p["shares"] + n * price + cost) / (p["shares"] + n)
+        p["shares"] += n
+        p["stop_loss"] = max(p.get("stop_loss") or 0, round(price - stop_dist, 2))
+        p["take_profit"] = round(price * (1 + tp / 100), 2)
+        self.trades.append({"date": self.date, "ticker": tk, "action": "BUY", "shares": n,
+                            "price": price, "cost": round(cost, 2), "pnl": None, "reason": reason})
+
+    def morning(self):
+        pf = self.pf
+        pending = sorted(pf.get("pending", []), key=lambda o: o["action"] != "SELL")
+        for o in pending:
+            tk = o["ticker"]
+            m = self.M.get(tk)
+            if not m:
+                continue
+            tag = f"[uitgevoerd op opening {self.date}] "
+            if o["action"] == "SELL":
+                self.sell(tk, o["shares"], tag + o["reason"], m["open"])
+            else:
+                self.buy(tk, o["shares"], o["tp"], tag + o["reason"], m["open"])
+        pf["pending"] = []
+        for tk, p in list(pf["positions"].items()):
+            pr = self.px(tk)
+            if p.get("stop_loss") and pr <= p["stop_loss"]:
+                self.sell(tk, p["shares"], f"Automatische (trailing) stop-loss geraakt ({pr} <= {p['stop_loss']})", pr)
+        for tk, p in pf["positions"].items():
+            m = self.M.get(tk)
+            if m:
+                p["stop_loss"] = max(p.get("stop_loss") or 0, round(self.px(tk) - CFG["atr_stop_mult"] * m["atr14"], 2))
+
+    def halted(self):
+        peak = max([CFG["start_capital"]] + [h["total_value"] for h in self.hist])
+        return self.total() < peak * (1 - CFG["max_drawdown_halt_pct"] / 100)
+
+    def place(self, decisions, valid, eligible_set):
+        pf = self.pf
+        orders = []
+        for d in decisions:
+            tk = d.get("ticker")
+            if tk in valid and d.get("action") == "SELL" and tk in pf["positions"]:
+                n = to_int(d.get("shares")) or pf["positions"][tk]["shares"]
+                orders.append({"ticker": tk, "action": "SELL", "shares": n, "tp": 0,
+                               "reason": d.get("reason", ""), "placed": self.date})
+        slots = CFG["max_positions"] - len(pf["positions"])
+        if not self.halted():
+            for d in decisions:
+                tk = d.get("ticker")
+                n = to_int(d.get("shares"))
+                if tk not in valid or d.get("action") != "BUY" or n <= 0:
+                    continue
+                if tk not in eligible_set or self.recently_sold(tk):
+                    continue
+                if tk not in pf["positions"]:
+                    if slots <= 0:
+                        continue
+                    slots -= 1
+                orders.append({"ticker": tk, "action": "BUY", "shares": n,
+                               "tp": to_pct(d.get("take_profit_pct"), 30),
+                               "reason": d.get("reason", ""), "placed": self.date})
+        pf["pending"] = orders
+        return orders
+
+    def finalize(self, bench, extra):
+        pf = self.pf
+        for k, p in pf["positions"].items():
+            p["last_price"] = self.px(k)
+            p["avg_price"] = round(p["avg_price"], 4)
+        pf["cash"] = round(pf["cash"], 2)
+        tv = round(self.total(), 2)
+        entry = {"date": self.date, "total_value": tv, "cash": pf["cash"], "benchmark": bench}
+        entry.update(extra)
+        self.hist.append(entry)
+        pf["updated"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        pf["start_capital"] = CFG["start_capital"]
+        pf["test_days"] = CFG["test_days"]
+        return tv
+
+
+def control_decisions(book, elig, short):
+    k = CFG.get("control_positions", 5)
+    rank = {m["ticker"]: i for i, m in enumerate(elig)}
+    out, keep = [], 0
+    for tk in book.pf["positions"]:
+        m = book.M.get(tk)
+        if not m:
+            continue
+        if not m["above_sma200"] or not m["above_sma50"]:
+            out.append({"ticker": tk, "action": "SELL", "shares": 0,
+                        "reason": "Regelsysteem: trendbreuk (onder SMA50 of SMA200)"})
+        elif rank.get(tk, 999) >= 2 * k:
+            out.append({"ticker": tk, "action": "SELL", "shares": 0,
+                        "reason": f"Regelsysteem: momentumrang gezakt naar {rank.get(tk, 999) + 1}"})
+        else:
+            keep += 1
+    total = book.total()
+    for m in elig[:k]:
+        if keep >= k:
+            break
+        tk = m["ticker"]
+        if tk in book.pf["positions"] or not m["above_sma50"] or m["rsi14"] >= 85:
+            continue
+        n = int(0.18 * total / m["price"])
+        out.append({"ticker": tk, "action": "BUY", "shares": n, "take_profit_pct": 30,
+                    "reason": f"Regelsysteem: top-{k} momentum (score {m['momentum_score']}), boven SMA50 en SMA200, RSI {m['rsi14']}"})
+        keep += 1
+    return out
+
+
 def main():
     force = "--force" in sys.argv
-    pf = load("portfolio.json", {})
-    if not pf:
-        pf = {"cash": CFG["start_capital"], "positions": {}}
-    pf.setdefault("positions", {})
-    trades = load("trades.json", [])
-    hist = load("history.json", [])
+    state = {}
+    for name, pre in BOOKS:
+        pf = load(pre + "portfolio.json", {})
+        if not pf:
+            pf = {"cash": CFG["start_capital"], "positions": {}}
+        pf.setdefault("positions", {})
+        state[name] = (pf, load(pre + "trades.json", []), load(pre + "history.json", []))
 
-    tickers = list(dict.fromkeys(CFG["universe"] + list(pf["positions"].keys())))
+    held = [k for n, _ in BOOKS for k in state[n][0]["positions"]]
+    tickers = list(dict.fromkeys(CFG["universe"] + held))
     raw = yf.download(tickers, period="2y", group_by="ticker", auto_adjust=True, threads=True, progress=False)
     M = {}
     for tk in tickers:
@@ -194,173 +368,59 @@ def main():
 
     mkt_date = max(m["date"] for m in M.values())
     M = {k: v for k, v in M.items() if v["date"] == mkt_date}
-    if hist and hist[-1]["date"] == mkt_date and not force:
-        print("Vandaag al verwerkt / beurs gesloten:", mkt_date)
+    active = [n for n, _ in BOOKS if force or not (state[n][2] and state[n][2][-1]["date"] == mkt_date)]
+    if not active:
+        print("Al verwerkt / beurs gesloten:", mkt_date)
         return
-
-    prices = {k: m["price"] for k, m in M.items()}
-    opens = {k: m["open"] for k, m in M.items()}
-    atrs = {k: m["atr14"] for k, m in M.items()}
-    turn = {k: m["turnover_eur"] for k, m in M.items()}
-
-    def px(tk):
-        return prices.get(tk, pf["positions"].get(tk, {}).get("last_price", 0))
-
-    def total_value():
-        return pf["cash"] + sum(p["shares"] * px(k) for k, p in pf["positions"].items())
-
-    def tier(tk):
-        t = turn.get(tk, 0)
-        for x in CFG["tiers"]:
-            if t >= x["min_turnover"]:
-                return x
-        return CFG["tiers"][-1]
-
-    def fee(v, tk):
-        return CFG["fee_fixed"] + v * tier(tk)["spread_pct"] / 100
-
-    def recently_sold(tk):
-        s = [t for t in trades if t["ticker"] == tk and t["action"] == "SELL"]
-        if not s:
-            return False
-        return (pd.Timestamp(mkt_date) - pd.Timestamp(s[-1]["date"])).days < CFG["cooldown_days"]
-
-    def sell(tk, n, reason, price):
-        p = pf["positions"].get(tk)
-        if not p or n <= 0:
-            return
-        n = min(n, p["shares"])
-        gross = n * price
-        cost = fee(gross, tk)
-        pnl = gross - cost - n * p["avg_price"]
-        pf["cash"] += gross - cost
-        p["shares"] -= n
-        if p["shares"] == 0:
-            del pf["positions"][tk]
-        trades.append({"date": mkt_date, "ticker": tk, "action": "SELL", "shares": n,
-                       "price": price, "cost": round(cost, 2), "pnl": round(pnl, 2), "reason": reason})
-
-    def buy(tk, n, tp, reason, price):
-        a = atrs.get(tk)
-        if price <= 0 or n <= 0 or not a:
-            return
-        total = total_value()
-        held = pf["positions"].get(tk, {}).get("shares", 0)
-        wanted = n
-        n = min(n, int((tier(tk)["max_position_pct"] / 100 * total - held * price) // price))
-        stop_dist = CFG["atr_stop_mult"] * a
-        n = min(n, int((total * CFG["risk_per_trade_pct"] / 100) // stop_dist))
-        usable = pf["cash"] - CFG["min_cash_pct"] / 100 * total
-        while n > 0 and n * price + fee(n * price, tk) > usable:
-            n -= 1
-        if n <= 0:
-            return
-        if n < wanted:
-            reason += f" [Python-limiet: {wanted} -> {n} aandelen]"
-        cost = fee(n * price, tk)
-        pf["cash"] -= n * price + cost
-        p = pf["positions"].setdefault(tk, {"shares": 0, "avg_price": 0.0})
-        p["avg_price"] = (p["avg_price"] * p["shares"] + n * price + cost) / (p["shares"] + n)
-        p["shares"] += n
-        p["stop_loss"] = max(p.get("stop_loss") or 0, round(price - stop_dist, 2))
-        p["take_profit"] = round(price * (1 + tp / 100), 2)
-        trades.append({"date": mkt_date, "ticker": tk, "action": "BUY", "shares": n,
-                       "price": price, "cost": round(cost, 2), "pnl": None, "reason": reason})
-
-    pending = sorted(pf.get("pending", []), key=lambda o: o["action"] != "SELL")
-    for o in pending:
-        tk, price = o["ticker"], opens.get(o["ticker"])
-        if not price:
-            continue
-        tag = f"[uitgevoerd op opening {mkt_date}] "
-        if o["action"] == "SELL":
-            sell(tk, o["shares"], tag + o["reason"], price)
-        else:
-            buy(tk, o["shares"], o["tp"], tag + o["reason"], price)
-    pf["pending"] = []
-
-    for tk, p in list(pf["positions"].items()):
-        pr = px(tk)
-        if p.get("stop_loss") and pr <= p["stop_loss"]:
-            sell(tk, p["shares"], f"Automatische (trailing) stop-loss geraakt ({pr} <= {p['stop_loss']})", pr)
-    for tk, p in pf["positions"].items():
-        a = atrs.get(tk)
-        if a:
-            p["stop_loss"] = max(p.get("stop_loss") or 0, round(px(tk) - CFG["atr_stop_mult"] * a, 2))
-
-    peak = max([CFG["start_capital"]] + [h["total_value"] for h in hist])
-    halted = total_value() < peak * (1 - CFG["max_drawdown_halt_pct"] / 100)
-
-    elig = [m for m in M.values() if m["above_sma200"] and m["turnover_eur"] >= CFG["min_turnover_eur"]]
-    elig.sort(key=lambda m: -m["momentum_score"])
-    short = [m["ticker"] for m in elig[:CFG["shortlist_size"]]]
-    eligible_set = set(short)
-    focus = list(dict.fromkeys(short + [k for k in pf["positions"] if k in M]))
-    market = []
-    for tk in focus:
-        m = {k: v for k, v in M[tk].items() if k != "open"}
-        m["news"] = news(tk)
-        market.append(m)
-
-    pos_info = {k: {"shares": v["shares"], "avg_price": round(v["avg_price"], 2),
-                    "stop_loss": v.get("stop_loss"), "take_profit": v.get("take_profit")}
-                for k, v in pf["positions"].items()}
-    decisions, ok = ask_gemini(market, {"cash": pf["cash"], "positions": pos_info}, total_value(), trades[-10:])
-
-    valid = set(focus)
-    orders = []
-    for d in decisions:
-        tk = d.get("ticker")
-        if tk in valid and d.get("action") == "SELL" and tk in pf["positions"]:
-            n = to_int(d.get("shares")) or pf["positions"][tk]["shares"]
-            orders.append({"ticker": tk, "action": "SELL", "shares": n, "tp": 0,
-                           "reason": d.get("reason", ""), "placed": mkt_date})
-    slots = CFG["max_positions"] - len(pf["positions"])
-    if halted:
-        print("Drawdown-stop actief: geen nieuwe aankopen")
-    else:
-        for d in decisions:
-            tk = d.get("ticker")
-            n = to_int(d.get("shares"))
-            if tk not in valid or d.get("action") != "BUY" or n <= 0:
-                continue
-            if tk not in eligible_set or recently_sold(tk):
-                continue
-            if tk not in pf["positions"]:
-                if slots <= 0:
-                    continue
-                slots -= 1
-            orders.append({"ticker": tk, "action": "BUY", "shares": n,
-                           "tp": to_pct(d.get("take_profit_pct"), 30),
-                           "reason": d.get("reason", ""), "placed": mkt_date})
-    pf["pending"] = orders
-    pf["shortlist"] = [{"ticker": m["ticker"], "price": m["price"], "score": m["momentum_score"],
-                        "rsi": m["rsi14"], "r20": m["ret_20d_pct"]} for m in elig[:CFG["shortlist_size"]]]
-
-    for k, p in pf["positions"].items():
-        p["last_price"] = px(k)
-        p["avg_price"] = round(p["avg_price"], 4)
-    pf["cash"] = round(pf["cash"], 2)
 
     bt = yf.Ticker(CFG["benchmark"])
     bh = bt.history(period="1mo").dropna(subset=["Close"])
     bh = bh[bh.index.strftime("%Y-%m-%d") <= mkt_date]
-    bench_eur = float(bh["Close"].iloc[-1]) / to_eur_factor("USD")
+    bench = round(float(bh["Close"].iloc[-1]) / to_eur_factor("USD"), 2)
 
-    tv = round(total_value(), 2)
-    hist.append({"date": mkt_date, "total_value": tv, "cash": pf["cash"],
-                 "benchmark": round(bench_eur, 2), "gemini_ok": ok, "halted": halted})
-    pf["updated"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    pf["start_capital"] = CFG["start_capital"]
-    pf["test_days"] = CFG["test_days"]
+    elig = [m for m in M.values() if m["above_sma200"] and m["turnover_eur"] >= CFG["min_turnover_eur"]]
+    elig.sort(key=lambda m: -m["momentum_score"])
+    short = [m["ticker"] for m in elig[:CFG["shortlist_size"]]]
+    shortlist = [{"ticker": m["ticker"], "price": m["price"], "score": m["momentum_score"],
+                  "rsi": m["rsi14"], "r20": m["ret_20d_pct"]} for m in elig[:CFG["shortlist_size"]]]
 
-    save("portfolio.json", pf)
-    save("trades.json", trades)
-    save("history.json", hist)
+    for name, pre in BOOKS:
+        if name not in active:
+            continue
+        pf, trades, hist = state[name]
+        book = Book(pf, trades, hist, M, mkt_date)
+        book.morning()
+        extra = {}
+        if name == "ai":
+            focus = list(dict.fromkeys(short + [k for k in pf["positions"] if k in M]))
+            market = []
+            for tk in focus:
+                m = {k: v for k, v in M[tk].items() if k != "open"}
+                m["news"] = news(tk)
+                market.append(m)
+            pos_info = {k: {"shares": v["shares"], "avg_price": round(v["avg_price"], 2),
+                            "stop_loss": v.get("stop_loss"), "take_profit": v.get("take_profit")}
+                        for k, v in pf["positions"].items()}
+            decisions, ok = ask_gemini(market, {"cash": pf["cash"], "positions": pos_info}, book.total(), trades[-10:])
+            extra = {"gemini_ok": ok}
+        else:
+            focus = list(dict.fromkeys(short + [k for k in pf["positions"] if k in M]))
+            decisions = control_decisions(book, elig, short)
+        extra["halted"] = book.halted()
+        orders = book.place(decisions, set(focus), set(short))
+        pf["shortlist"] = shortlist
+        tv = book.finalize(bench, extra)
+        save(pre + "portfolio.json", pf)
+        save(pre + "trades.json", trades)
+        save(pre + "history.json", hist)
+        print("Klaar", name, mkt_date, "waarde", tv, "orders", len(orders))
+
     os.makedirs(os.path.join(ROOT, "docs", "data"), exist_ok=True)
-    for f in ("portfolio.json", "trades.json", "history.json"):
-        shutil.copy(os.path.join(D, f), os.path.join(ROOT, "docs", "data", f))
-    print("Klaar", mkt_date, "waarde", tv, "orders", len(orders), "gemini_ok", ok)
+    for _, pre in BOOKS:
+        for f in ("portfolio.json", "trades.json", "history.json"):
+            src = os.path.join(D, pre + f)
+            if os.path.exists(src):
+                shutil.copy(src, os.path.join(ROOT, "docs", "data", pre + f))
 
 
 if __name__ == "__main__":
