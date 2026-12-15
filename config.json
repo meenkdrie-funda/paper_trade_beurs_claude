@@ -1,17 +1,28 @@
 {
   "start_capital": 10000,
-  "max_position_pct": 20,
-  "max_positions": 8,
+  "max_positions": 10,
   "min_cash_pct": 5,
-  "risk_per_trade_pct": 1.0,
+  "risk_per_trade_pct": 1.25,
   "atr_stop_mult": 2.5,
-  "max_drawdown_halt_pct": 15,
+  "max_drawdown_halt_pct": 20,
   "cooldown_days": 3,
-  "require_above_sma200": true,
   "fee_fixed": 2.0,
-  "fee_spread_pct": 0.1,
+  "min_turnover_eur": 2000000,
+  "shortlist_size": 15,
+  "tiers": [
+    {"min_turnover": 50000000, "spread_pct": 0.1, "max_position_pct": 20},
+    {"min_turnover": 10000000, "spread_pct": 0.3, "max_position_pct": 12},
+    {"min_turnover": 0, "spread_pct": 0.8, "max_position_pct": 8}
+  ],
   "benchmark": "^GSPC",
   "model": "gemini-2.5-flash",
   "test_days": 90,
-  "watchlist": ["ASML.AS", "NVDA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "SAP.DE", "SHEL.AS", "ADYEN.AS", "VWCE.DE", "SPY", "TSLA"]
+  "universe": [
+    "NVDA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "TSLA", "AVGO", "NFLX", "AMD", "MU", "LRCX",
+    "ASML.AS", "ASM.AS", "BESI.AS", "ADYEN.AS", "SAP.DE", "RHM.DE", "ALFEN.AS",
+    "PLTR", "APP", "HOOD", "SOFI", "AFRM", "UPST", "RKLB", "IONQ", "SMCI", "CELH", "DUOL",
+    "CRWD", "NET", "SHOP", "MELI", "AXON", "ANET", "VRT", "ARM", "COIN", "MSTR", "RDDT",
+    "TOST", "ONON", "ELF", "HIMS", "ALAB", "CRDO",
+    "SPY", "QQQ", "IWM", "SMH", "VWCE.DE"
+  ]
 }
