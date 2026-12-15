@@ -1,1 +1,24 @@
-{}
+{
+  "cash": 10000,
+  "positions": {},
+  "pending": [],
+  "shortlist": [
+    {
+      "ticker": "SAP.DE",
+      "price": 184.08,
+      "score": 5.4,
+      "rsi": 38.6,
+      "r20": -8.6
+    },
+    {
+      "ticker": "VWCE.DE",
+      "price": 163.2,
+      "score": -2.8,
+      "rsi": 42.1,
+      "r20": -1.3
+    }
+  ],
+  "updated": "2026-12-15T10:40:40+00:00",
+  "start_capital": 10000,
+  "test_days": 90
+}

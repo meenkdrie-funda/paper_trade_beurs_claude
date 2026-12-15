@@ -1,1 +1,10 @@
-[]
+[
+  {
+    "date": "2026-12-15",
+    "total_value": 10000,
+    "cash": 10000,
+    "benchmark": 6501.25,
+    "gemini_ok": false,
+    "halted": false
+  }
+]
