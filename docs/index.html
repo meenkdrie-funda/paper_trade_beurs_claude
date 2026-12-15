@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Paper Trader</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+  :root{--bg:#0f172a;--card:#1e293b;--txt:#e2e8f0;--mut:#94a3b8;--g:#22c55e;--r:#ef4444;--b:#38bdf8}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--txt);padding:16px;max-width:1200px;margin:auto}
+  h1{font-size:1.4rem} h2{font-size:1.1rem;margin-top:28px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+  .card{background:var(--card);border-radius:12px;padding:14px}
+  .card small{color:var(--mut)} .card b{display:block;font-size:1.4rem;margin-top:4px}
+  .pos{color:var(--g)} .neg{color:var(--r)}
+  table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
+  th,td{padding:8px 10px;text-align:right;font-size:.9rem} th:first-child,td:first-child{text-align:left}
+  th{color:var(--mut);font-weight:500;border-bottom:1px solid #334155}
+  .wrap{overflow-x:auto}
+  .log{background:var(--card);border-radius:12px;padding:12px;margin-bottom:10px}
+  .tag{padding:2px 8px;border-radius:6px;font-size:.75rem;font-weight:600}
+  .BUY{background:#14532d;color:#86efac}.SELL{background:#7f1d1d;color:#fca5a5}
+  .log p{margin:6px 0 0;color:var(--mut);font-size:.9rem}
+  #upd{color:var(--mut);font-size:.8rem}
+</style>
+</head>
+<body>
+<h1>🤖 AI Paper Trader <span id="upd"></span></h1>
+<div class="kpis" id="kpis"></div>
+
+<h2>Portefeuille vs benchmark (S&amp;P 500, herbasiseerd op startkapitaal)</h2>
+<div class="card"><canvas id="chart" height="110"></canvas></div>
+
+<h2>Actieve posities</h2>
+<div class="wrap"><table id="pos"></table></div>
+
+<h2>Logboek &amp; AI-motivatie</h2>
+<div id="log"></div>
+
+<script>
+const eur = v => new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(v);
+const pct = v => (v>=0?'+':'')+v.toFixed(2)+'%';
+const cls = v => v>=0?'pos':'neg';
+const get = f => fetch('data/'+f+'?t='+Date.now()).then(r=>r.json()).catch(()=>null);
+
+(async()=>{
+  const [pf,trades,hist] = await Promise.all([get('portfolio.json'),get('trades.json'),get('history.json')]);
+  if(!pf||!pf.positions||!hist||!hist.length){document.getElementById('kpis').innerHTML='<div class="card">Nog geen data. Draai de workflow eenmalig handmatig.</div>';return;}
+  const start = pf.start_capital||10000;
+  const last = hist[hist.length-1];
+  const ret = last.total_value-start, retp = ret/start*100;
+  const sells = (trades||[]).filter(t=>t.action==='SELL'&&t.pnl!==null);
+  const wins = sells.filter(t=>t.pnl>0).length;
+  const wr = sells.length? (wins/sells.length*100).toFixed(0)+'% ('+wins+'/'+sells.length+')':'n.v.t.';
+  document.getElementById('upd').textContent = '· laatste marktdag '+last.date;
+
+  const k = [
+    ['Portefeuillewaarde',eur(last.total_value),''],
+    ['Totaal rendement',eur(ret)+' ('+pct(retp)+')',cls(ret)],
+    ['Vrije cash',eur(pf.cash),''],
+    ['Win-rate gesloten trades',wr,''],
+    ['Dagen actief',hist.length+' / '+(pf.test_days||90),'']
+  ];
+  document.getElementById('kpis').innerHTML = k.map(x=>`<div class="card"><small>${x[0]}</small><b class="${x[2]}">${x[1]}</b></div>`).join('');
+
+  const b0 = hist[0].benchmark;
+  new Chart(document.getElementById('chart'),{type:'line',
+    data:{labels:hist.map(h=>h.date),datasets:[
+      {label:'AI-portefeuille',data:hist.map(h=>h.total_value),borderColor:'#22c55e',tension:.2,pointRadius:2},
+      {label:'S&P 500 (herbasiseerd)',data:hist.map(h=>start*h.benchmark/b0),borderColor:'#38bdf8',borderDash:[5,4],tension:.2,pointRadius:2}]},
+    options:{interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{color:'#e2e8f0'}}},
+      scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8',callback:v=>eur(v)}}}}});
+
+  const rows = Object.entries(pf.positions).map(([t,p])=>{
+    const val=p.shares*p.last_price, pnl=val-p.shares*p.avg_price, pp=(p.last_price/p.avg_price-1)*100;
+    return `<tr><td>${t}</td><td>${p.shares}</td><td>${eur(p.avg_price)}</td><td>${eur(p.last_price)}</td>
+      <td>${eur(val)}</td><td class="${cls(pnl)}">${eur(pnl)}</td><td class="${cls(pp)}">${pct(pp)}</td></tr>`}).join('');
+  document.getElementById('pos').innerHTML = '<tr><th>Ticker</th><th>Aantal</th><th>Gem. aankoop</th><th>Huidige koers</th><th>Waarde</th><th>W/V €</th><th>W/V %</th></tr>'
+    + (rows||'<tr><td colspan="7" style="text-align:center;color:#94a3b8">Geen open posities</td></tr>');
+
+  document.getElementById('log').innerHTML = [...(trades||[])].reverse().map(t=>`
+    <div class="log"><span class="tag ${t.action}">${t.action}</span> <b>${t.ticker}</b> · ${t.date} ·
+    ${t.shares} × ${eur(t.price)} · kosten ${eur(t.cost)}${t.pnl!==null?` · resultaat <span class="${cls(t.pnl)}">${eur(t.pnl)}</span>`:''}
+    <p>${(t.reason||'').replace(/</g,'&lt;')}</p></div>`).join('') || '<div class="card">Nog geen trades.</div>';
+})();
+</script>
+</body>
+</html>
