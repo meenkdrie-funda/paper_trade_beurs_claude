@@ -5,5 +5,12 @@
     "cash": 10000,
     "benchmark": 6501.25,
     "halted": false
+  },
+  {
+    "date": "2026-12-16",
+    "total_value": 10000,
+    "cash": 10000,
+    "benchmark": 6515.22,
+    "halted": false
   }
 ]
