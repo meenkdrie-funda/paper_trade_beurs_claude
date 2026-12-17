@@ -1,17 +1,133 @@
 {
   "cash": 10000,
   "positions": {},
-  "pending": [],
-  "shortlist": [
+  "pending": [
     {
-      "ticker": "SAP.DE",
-      "price": 181.04,
-      "score": 2.3,
-      "rsi": 35.6,
-      "r20": -6.6
+      "ticker": "SHOP",
+      "action": "BUY",
+      "shares": 11,
+      "tp": 30.0,
+      "reason": "Regelsysteem: top-5 momentum (score 25.5), boven SMA50 en SMA200, RSI 65.0",
+      "placed": "2026-12-15"
+    },
+    {
+      "ticker": "CELH",
+      "action": "BUY",
+      "shares": 55,
+      "tp": 30.0,
+      "reason": "Regelsysteem: top-5 momentum (score 19.3), boven SMA50 en SMA200, RSI 58.5",
+      "placed": "2026-12-15"
+    },
+    {
+      "ticker": "APP",
+      "action": "BUY",
+      "shares": 4,
+      "tp": 30.0,
+      "reason": "Regelsysteem: top-5 momentum (score 16.2), boven SMA50 en SMA200, RSI 61.3",
+      "placed": "2026-12-15"
     }
   ],
-  "updated": "2026-12-16T09:34:26+00:00",
+  "shortlist": [
+    {
+      "ticker": "SHOP",
+      "price": 157.79,
+      "score": 25.5,
+      "rsi": 65.0,
+      "r20": 14.0
+    },
+    {
+      "ticker": "CELH",
+      "price": 32.45,
+      "score": 19.3,
+      "rsi": 58.5,
+      "r20": 9.8
+    },
+    {
+      "ticker": "ELF",
+      "price": 101.82,
+      "score": 17.2,
+      "rsi": 42.0,
+      "r20": -6.2
+    },
+    {
+      "ticker": "APP",
+      "price": 404.99,
+      "score": 16.2,
+      "rsi": 61.3,
+      "r20": 4.2
+    },
+    {
+      "ticker": "PLTR",
+      "price": 166.62,
+      "score": 15.1,
+      "rsi": 51.8,
+      "r20": 11.0
+    },
+    {
+      "ticker": "NET",
+      "price": 321.66,
+      "score": 14.3,
+      "rsi": 54.6,
+      "r20": 17.0
+    },
+    {
+      "ticker": "DUOL",
+      "price": 151.03,
+      "score": 9.5,
+      "rsi": 53.6,
+      "r20": -4.4
+    },
+    {
+      "ticker": "SAP.DE",
+      "price": 183.58,
+      "score": 5.1,
+      "rsi": 38.0,
+      "r20": -8.9
+    },
+    {
+      "ticker": "CRWD",
+      "price": 216.99,
+      "score": 4.9,
+      "rsi": 47.6,
+      "r20": 3.8
+    },
+    {
+      "ticker": "TOST",
+      "price": 29.08,
+      "score": 2.8,
+      "rsi": 37.7,
+      "r20": -11.3
+    },
+    {
+      "ticker": "META",
+      "price": 615.82,
+      "score": 0.2,
+      "rsi": 54.2,
+      "r20": 5.1
+    },
+    {
+      "ticker": "AAPL",
+      "price": 306.81,
+      "score": 0.1,
+      "rsi": 33.1,
+      "r20": -7.1
+    },
+    {
+      "ticker": "ANET",
+      "price": 178.35,
+      "score": -0.1,
+      "rsi": 51.6,
+      "r20": 1.9
+    },
+    {
+      "ticker": "AMZN",
+      "price": 234.89,
+      "score": -0.2,
+      "rsi": 45.5,
+      "r20": -2.7
+    }
+  ],
+  "updated": "2026-12-17T01:51:54+00:00",
   "start_capital": 10000,
   "test_days": 90
 }
