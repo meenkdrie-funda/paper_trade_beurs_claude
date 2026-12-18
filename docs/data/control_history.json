@@ -19,5 +19,12 @@
     "cash": 10000,
     "benchmark": 6454.35,
     "halted": false
+  },
+  {
+    "date": "2026-12-17",
+    "total_value": 10009.69,
+    "cash": 7336.51,
+    "benchmark": 6707.23,
+    "halted": false
   }
 ]

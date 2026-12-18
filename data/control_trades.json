@@ -1,1 +1,32 @@
-[]
+[
+  {
+    "date": "2026-12-17",
+    "ticker": "SHOP",
+    "action": "BUY",
+    "shares": 6,
+    "price": 152.96,
+    "cost": 2.92,
+    "pnl": null,
+    "reason": "[uitgevoerd op opening 2026-12-17] Regelsysteem: top-5 momentum (score 25.5), boven SMA50 en SMA200, RSI 65.0 [Python-limiet: 11 -> 6 aandelen]"
+  },
+  {
+    "date": "2026-12-17",
+    "ticker": "CELH",
+    "action": "BUY",
+    "shares": 28,
+    "price": 31.64,
+    "cost": 2.89,
+    "pnl": null,
+    "reason": "[uitgevoerd op opening 2026-12-17] Regelsysteem: top-5 momentum (score 19.3), boven SMA50 en SMA200, RSI 58.5 [Python-limiet: 55 -> 28 aandelen]"
+  },
+  {
+    "date": "2026-12-17",
+    "ticker": "APP",
+    "action": "BUY",
+    "shares": 2,
+    "price": 425.58,
+    "cost": 2.85,
+    "pnl": null,
+    "reason": "[uitgevoerd op opening 2026-12-17] Regelsysteem: top-5 momentum (score 16.2), boven SMA50 en SMA200, RSI 61.3 [Python-limiet: 4 -> 2 aandelen]"
+  }
+]
