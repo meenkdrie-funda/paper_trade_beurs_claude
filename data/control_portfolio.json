@@ -1,154 +1,151 @@
 {
-  "cash": 7336.51,
+  "cash": 5430.62,
   "positions": {
     "SHOP": {
       "shares": 6,
       "avg_price": 153.4463,
       "stop_loss": 134.7,
       "take_profit": 198.85,
-      "last_price": 155.3
+      "last_price": 154.43
     },
     "CELH": {
       "shares": 28,
       "avg_price": 31.7431,
-      "stop_loss": 27.88,
+      "stop_loss": 29.04,
       "take_profit": 41.13,
-      "last_price": 32.23
+      "last_price": 33.36
     },
     "APP": {
       "shares": 2,
       "avg_price": 427.0056,
-      "stop_loss": 366.35,
+      "stop_loss": 394.98,
       "take_profit": 553.25,
-      "last_price": 419.47
+      "last_price": 458.23
+    },
+    "PLTR": {
+      "shares": 6,
+      "avg_price": 182.9558,
+      "stop_loss": 169.3,
+      "take_profit": 237.17,
+      "last_price": 190.35
+    },
+    "DUOL": {
+      "shares": 5,
+      "avg_price": 161.6311,
+      "stop_loss": 142.18,
+      "take_profit": 209.39,
+      "last_price": 164.65
     }
   },
-  "pending": [
-    {
-      "ticker": "PLTR",
-      "action": "BUY",
-      "shares": 9,
-      "tp": 30.0,
-      "reason": "Regelsysteem: top-5 momentum (score 21.8), boven SMA50 en SMA200, RSI 63.0",
-      "placed": "2026-12-17"
-    },
-    {
-      "ticker": "DUOL",
-      "action": "BUY",
-      "shares": 11,
-      "tp": 30.0,
-      "reason": "Regelsysteem: top-5 momentum (score 20.9), boven SMA50 en SMA200, RSI 60.8",
-      "placed": "2026-12-17"
-    }
-  ],
+  "pending": [],
   "shortlist": [
     {
       "ticker": "APP",
-      "price": 419.47,
-      "score": 24.0,
-      "rsi": 65.0,
-      "r20": 15.1
-    },
-    {
-      "ticker": "SHOP",
-      "price": 155.3,
-      "score": 23.6,
-      "rsi": 63.0,
-      "r20": 19.5
+      "price": 458.23,
+      "score": 36.7,
+      "rsi": 72.2,
+      "r20": 29.7
     },
     {
       "ticker": "PLTR",
-      "price": 181.55,
-      "score": 21.8,
-      "rsi": 63.0,
-      "r20": 24.3
+      "price": 190.35,
+      "score": 27.9,
+      "rsi": 67.6,
+      "r20": 32.9
     },
     {
       "ticker": "DUOL",
-      "price": 160.47,
-      "score": 20.9,
-      "rsi": 60.8,
-      "r20": 7.4
+      "price": 164.65,
+      "score": 26.0,
+      "rsi": 63.4,
+      "r20": 18.3
     },
     {
-      "ticker": "NET",
-      "price": 341.16,
-      "score": 18.5,
-      "rsi": 59.2,
-      "r20": 21.6
-    },
-    {
-      "ticker": "ELF",
-      "price": 103.86,
-      "score": 16.6,
-      "rsi": 46.0,
-      "r20": -2.0
-    },
-    {
-      "ticker": "ANET",
-      "price": 204.73,
-      "score": 14.7,
-      "rsi": 65.9,
-      "r20": 13.3
+      "ticker": "SHOP",
+      "price": 154.43,
+      "score": 23.8,
+      "rsi": 62.0,
+      "r20": 25.6
     },
     {
       "ticker": "CELH",
-      "price": 32.23,
-      "score": 14.1,
-      "rsi": 57.7,
-      "r20": 5.6
+      "price": 33.36,
+      "score": 22.4,
+      "rsi": 61.8,
+      "r20": 16.5
+    },
+    {
+      "ticker": "NET",
+      "price": 349.31,
+      "score": 19.8,
+      "rsi": 60.9,
+      "r20": 23.4
+    },
+    {
+      "ticker": "ANET",
+      "price": 210.8,
+      "score": 17.4,
+      "rsi": 68.2,
+      "r20": 19.3
+    },
+    {
+      "ticker": "ELF",
+      "price": 104.19,
+      "score": 16.6,
+      "rsi": 46.5,
+      "r20": 2.6
     },
     {
       "ticker": "AVGO",
-      "price": 362.59,
-      "score": 8.7,
-      "rsi": 67.1,
-      "r20": 9.9
-    },
-    {
-      "ticker": "META",
-      "price": 655.94,
-      "score": 6.7,
-      "rsi": 63.5,
-      "r20": 14.3
+      "price": 364.42,
+      "score": 10.4,
+      "rsi": 67.5,
+      "r20": 12.8
     },
     {
       "ticker": "TOST",
-      "price": 30.11,
-      "score": 5.6,
-      "rsi": 44.8,
-      "r20": -5.0
-    },
-    {
-      "ticker": "AMZN",
-      "price": 241.79,
-      "score": 2.7,
-      "rsi": 53.3,
-      "r20": -3.1
+      "price": 30.77,
+      "score": 9.7,
+      "rsi": 48.5,
+      "r20": 3.7
     },
     {
       "ticker": "CRWD",
-      "price": 224.71,
-      "score": 2.4,
-      "rsi": 51.7,
-      "r20": 1.7
+      "price": 237.77,
+      "score": 7.3,
+      "rsi": 57.2,
+      "r20": 4.8
     },
     {
-      "ticker": "AFRM",
-      "price": 63.84,
-      "score": 1.9,
-      "rsi": 58.2,
-      "r20": 16.3
+      "ticker": "META",
+      "price": 663.95,
+      "score": 7.1,
+      "rsi": 65.0,
+      "r20": 19.6
+    },
+    {
+      "ticker": "AMZN",
+      "price": 246.38,
+      "score": 6.0,
+      "rsi": 57.1,
+      "r20": 2.7
     },
     {
       "ticker": "AAPL",
-      "price": 306.38,
-      "score": 0.2,
-      "rsi": 35.2,
-      "r20": -6.7
+      "price": 314.76,
+      "score": 2.7,
+      "rsi": 45.4,
+      "r20": -3.3
+    },
+    {
+      "ticker": "TSLA",
+      "price": 366.55,
+      "score": 2.3,
+      "rsi": 55.3,
+      "r20": 5.1
     }
   ],
-  "updated": "2026-12-18T00:51:16+00:00",
+  "updated": "2026-12-19T00:45:53+00:00",
   "start_capital": 10000,
   "test_days": 90
 }

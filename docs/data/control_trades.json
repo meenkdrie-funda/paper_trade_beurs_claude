@@ -28,5 +28,25 @@
     "cost": 2.85,
     "pnl": null,
     "reason": "[uitgevoerd op opening 2026-12-17] Regelsysteem: top-5 momentum (score 16.2), boven SMA50 en SMA200, RSI 61.3 [Python-limiet: 4 -> 2 aandelen]"
+  },
+  {
+    "date": "2026-12-18",
+    "ticker": "PLTR",
+    "action": "BUY",
+    "shares": 6,
+    "price": 182.44,
+    "cost": 3.09,
+    "pnl": null,
+    "reason": "[uitgevoerd op opening 2026-12-18] Regelsysteem: top-5 momentum (score 21.8), boven SMA50 en SMA200, RSI 63.0 [Python-limiet: 9 -> 6 aandelen]"
+  },
+  {
+    "date": "2026-12-18",
+    "ticker": "DUOL",
+    "action": "BUY",
+    "shares": 5,
+    "price": 161.07,
+    "cost": 2.81,
+    "pnl": null,
+    "reason": "[uitgevoerd op opening 2026-12-18] Regelsysteem: top-5 momentum (score 20.9), boven SMA50 en SMA200, RSI 60.8 [Python-limiet: 11 -> 5 aandelen]"
   }
 ]
