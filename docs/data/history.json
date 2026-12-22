@@ -38,5 +38,13 @@
     "benchmark": 6804.18,
     "gemini_ok": false,
     "halted": false
+  },
+  {
+    "date": "2026-12-21",
+    "total_value": 10000,
+    "cash": 10000,
+    "benchmark": 6872.93,
+    "gemini_ok": false,
+    "halted": false
   }
 ]
