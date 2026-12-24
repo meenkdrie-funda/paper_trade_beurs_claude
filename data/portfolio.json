@@ -5,111 +5,111 @@
   "shortlist": [
     {
       "ticker": "APP",
-      "price": 464.01,
-      "score": 40.1,
-      "rsi": 72.9,
-      "r20": 42.5
-    },
-    {
-      "ticker": "NET",
-      "price": 372.21,
-      "score": 32.8,
-      "rsi": 65.1,
-      "r20": 44.7
+      "price": 466.0,
+      "score": 39.5,
+      "rsi": 73.1,
+      "r20": 33.1
     },
     {
       "ticker": "SHOP",
-      "price": 162.4,
-      "score": 31.7,
-      "rsi": 66.9,
-      "r20": 40.4
-    },
-    {
-      "ticker": "PLTR",
-      "price": 193.62,
-      "score": 30.8,
-      "rsi": 68.8,
-      "r20": 44.3
+      "price": 164.83,
+      "score": 29.9,
+      "rsi": 68.2,
+      "r20": 31.1
     },
     {
       "ticker": "DUOL",
-      "price": 165.91,
-      "score": 27.8,
-      "rsi": 63.8,
-      "r20": 22.3
+      "price": 161.7,
+      "score": 27.0,
+      "rsi": 59.1,
+      "r20": 17.4
+    },
+    {
+      "ticker": "NET",
+      "price": 363.91,
+      "score": 27.0,
+      "rsi": 62.2,
+      "r20": 33.5
+    },
+    {
+      "ticker": "PLTR",
+      "price": 192.68,
+      "score": 25.4,
+      "rsi": 67.5,
+      "r20": 29.1
     },
     {
       "ticker": "ANET",
-      "price": 215.72,
-      "score": 24.8,
-      "rsi": 69.7,
-      "r20": 37.6
+      "price": 211.93,
+      "score": 21.6,
+      "rsi": 66.4,
+      "r20": 26.9
     },
     {
       "ticker": "CELH",
-      "price": 31.85,
-      "score": 18.1,
-      "rsi": 53.8,
-      "r20": 19.7
+      "price": 32.93,
+      "score": 20.6,
+      "rsi": 57.5,
+      "r20": 22.2
     },
     {
       "ticker": "AVGO",
-      "price": 373.88,
-      "score": 18.0,
-      "rsi": 69.5,
-      "r20": 31.6
-    },
-    {
-      "ticker": "CRWD",
-      "price": 239.52,
-      "score": 10.8,
-      "rsi": 57.6,
-      "r20": 11.6
+      "price": 364.24,
+      "score": 14.7,
+      "rsi": 64.5,
+      "r20": 24.3
     },
     {
       "ticker": "META",
-      "price": 675.67,
-      "score": 10.4,
-      "rsi": 66.7,
-      "r20": 28.9
+      "price": 685.56,
+      "score": 13.1,
+      "rsi": 68.2,
+      "r20": 22.6
     },
     {
-      "ticker": "TOST",
-      "price": 31.28,
-      "score": 9.9,
-      "rsi": 50.7,
-      "r20": 6.5
+      "ticker": "CRWD",
+      "price": 237.37,
+      "score": 11.4,
+      "rsi": 56.2,
+      "r20": 21.3
     },
     {
       "ticker": "AMZN",
-      "price": 252.15,
-      "score": 9.1,
-      "rsi": 60.7,
-      "r20": 9.2
+      "price": 255.51,
+      "score": 10.0,
+      "rsi": 62.8,
+      "r20": 6.8
     },
     {
-      "ticker": "ELF",
-      "price": 94.73,
-      "score": 6.0,
-      "rsi": 35.5,
-      "r20": -2.1
+      "ticker": "TOST",
+      "price": 31.1,
+      "score": 8.4,
+      "rsi": 49.4,
+      "r20": 2.3
+    },
+    {
+      "ticker": "SAP.DE",
+      "price": 187.48,
+      "score": 6.2,
+      "rsi": 46.4,
+      "r20": -1.4
     },
     {
       "ticker": "TSLA",
-      "price": 366.17,
-      "score": 5.0,
-      "rsi": 54.6,
-      "r20": 13.2
+      "price": 367.26,
+      "score": 5.3,
+      "rsi": 54.8,
+      "r20": 1.7
     },
     {
-      "ticker": "AAPL",
-      "price": 319.85,
-      "score": 3.4,
-      "rsi": 49.4,
-      "r20": -0.2
+      "ticker": "VWCE.DE",
+      "price": 169.22,
+      "score": 2.1,
+      "rsi": 55.9,
+      "r20": 6.2
     }
   ],
-  "updated": "2026-12-22T02:47:53+00:00",
+  "updated": "2026-12-24T01:38:00+00:00",
   "start_capital": 10000,
   "test_days": 90
 }
